@@ -129,17 +129,25 @@ if sheets_dict:
         # 清理空行
         df_clean = df.dropna(how="all").dropna(axis=1, how="all")
 
-        # 左侧绝对值数据（通常在前 7 列：Month + 2021~2026）
-        left_df = df_clean.iloc[:, :7].copy()
-        # 将第一行设为列名
-        left_df.columns = left_df.iloc[0]
-        left_df = left_df.drop(0).reset_index(drop=True)
+        # 【安全切割】左侧绝对值数据（前 7 列）
+        if df_clean.shape[1] >= 7:
+          left_df = df_clean.iloc[:, :7].copy()
+          left_df.columns = [
+              str(col).strip() for col in left_df.iloc[0].values
+          ]
+          left_df = left_df.iloc[1:].reset_index(drop=True)
+        else:
+          left_df = df_clean
 
-        # 右侧增长率数据（从第 9 列开始：YoY% 及各年增速）
-        right_df = df_clean.iloc[:, 8:].copy()
-        if not right_df.empty:
-          right_df.columns = right_df.iloc[0]
-          right_df = right_df.drop(0).reset_index(drop=True)
+        # 【安全切割】右侧增长率数据（从第 9 列开始）
+        right_df = pd.DataFrame()
+        if df_clean.shape[1] > 8:
+          right_df = df_clean.iloc[:, 8:].copy()
+          if not right_df.empty:
+            right_df.columns = [
+                str(col).strip() for col in right_df.iloc[0].values
+            ]
+            right_df = right_df.iloc[1:].reset_index(drop=True)
 
         # 左右分栏展示
         col1, col2 = st.columns(2)
@@ -154,11 +162,11 @@ if sheets_dict:
 
           # 绘制左侧绝对值趋势图
           try:
-            num_l = left_df.set_index(left_df.columns[0]).select_dtypes(
-                include=["number"]
-            )
-            st.caption("趋势分析：多年度绝对规模走势")
-            st.line_chart(num_l, color=["#C8102E", "#4B5563", "#E05263"])
+            temp_df = left_df.set_index(left_df.columns[0])
+            num_l = temp_df.select_dtypes(include=["number"])
+            if not num_l.empty:
+              st.caption("趋势分析：多年度绝对规模走势")
+              st.line_chart(num_l, color=["#C8102E", "#4B5563", "#E05263"])
           except Exception:
             pass
 
@@ -173,41 +181,9 @@ if sheets_dict:
 
             # 绘制右侧增速柱状图
             try:
-              num_r = right_df.set_index(right_df.columns[0]).select_dtypes(
-                  include=["number"]
-              )
-              st.caption("弹性分析：多年度 YoY 增速对比")
-              st.bar_chart(num_r, color=["#4B5563", "#C8102E", "#9CA3AF"])
+              temp_r = right_df.set_index(right_df.columns[0])
+              num_r = temp_r.select_dtypes(include=["number"])
+              if not num_r.empty:
+                st.caption("弹性分析：多年度 YoY 增速对比")
+                st.bar_chart(num_r, color=["#4B5563", "#C8102E", "#9CA3AF"])
             except Exception:
-              pass
-
-      else:
-        # 对于市场份额等其他单表结构，直接干净展示
-        df_clean = df.dropna(how="all").dropna(axis=1, how="all")
-        # 修正第一行为列名
-        if not df_clean.empty:
-          df_clean.columns = df_clean.iloc[0]
-          df_clean = df_clean.drop(0).reset_index(drop=True)
-
-        st.dataframe(df_clean, use_container_width=True)
-
-        # 智能匹配图表
-        numeric_df = df_clean.set_index(df_clean.columns[0]).select_dtypes(
-            include=["number"]
-        )
-        if not numeric_df.empty:
-          if "market share" in sheet_name.lower():
-            st.caption("🏢 图表分析：各大运营商市场份额与营收柱状对比")
-            st.bar_chart(numeric_df, color=["#C8102E", "#4B5563", "#E05263"])
-          else:
-            st.caption("📈 图表分析：宏观指标趋势变动")
-            st.line_chart(numeric_df, color=["#C8102E", "#4B5563"])
-
-      st.markdown("<br><hr>", unsafe_allow_html=True)
-
-else:
-  st.warning("未找到 Gaming.xlsx 文件，请确保它与 app.py 在同一目录下。")
-
-st.sidebar.divider()
-st.sidebar.markdown("**Harvest Global Investments**")
-st.sidebar.caption("内部投研自动化数据平台")
