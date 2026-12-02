@@ -90,13 +90,23 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (从第 8 列 I 列开始到第 15 列，完美包含 2021 年至 2026 年及 26 vs 19)
-      right_raw = df_clean.iloc[:, 8:16].copy()
-      right_headers = cc(right_raw.iloc[0].values)
-      right_headers[0] = "Month"  # 将第一列标题强制命名为 Month
+      # 右侧：同比增速 (YoY %)
+      # 1. 提取第 9 到 15 列（J 到 P列）作为 YoY 数值数据
+      right_df = df_clean.iloc[1:15, 9:16].copy()
+      right_df.reset_index(drop=True, inplace=True)
+      right_df.columns = [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026",
+          "26 vs. 19",
+      ]
 
-      right_df = right_raw.iloc[1:].reset_index(drop=True)
-      right_df.columns = right_headers
+      # 2. 提取第 8 列（I列）作为 Month 竖列表头
+      months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
+      right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
