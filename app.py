@@ -151,4 +151,98 @@ if raw_sheets:
       upper_df.columns = g_headers
       upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
       for col in upper_df.columns[1:]:
-        upper_df[col] = pd.to_numeric(upper_
+        upper_df[col] = pd.to_numeric(upper_df[col], errors="coerce")
+
+      st.markdown(
+          '<div class="subsection-title">🏢 各运营商绝对营收明细 (US$ mn)</div>',
+          unsafe_allow_html=True,
+      )
+      st.dataframe(upper_df, use_container_width=True, hide_index=True)
+
+      try:
+        p_cols = [
+            c for c in upper_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]
+        ]
+        m_u = upper_df.melt(
+            id_vars=[upper_df.columns[0]],
+            value_vars=p_cols,
+            var_name="周期",
+            value_name="GGR",
+        )
+        fig_u = px.bar(
+            m_u,
+            x=m_u.columns[0],
+            y="GGR",
+            color="周期",
+            barmode="group",
+            color_discrete_sequence=HARVEST_PALETTE,
+            title="各大运营商历史 GGR 营收对比",
+        )
+        fig_u.update_layout(
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            xaxis_title="",
+            height=350,
+            margin=dict(t=40, b=20, l=20, r=20),
+        )
+        st.plotly_chart(fig_u, use_container_width=True)
+      except:
+        pass
+
+      st.markdown("<br>", unsafe_allow_html=True)
+
+      lower_df = raw_df.iloc[12:18].copy()
+      lower_df.columns = g_headers
+      lower_df.dropna(how="all", axis=1, inplace=True)
+      lower_df.reset_index(drop=True, inplace=True)
+      for col in lower_df.columns[1:]:
+        lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
+
+      st.markdown(
+          '<div class="subsection-title">📊 各运营商市场份额占比</div>',
+          unsafe_allow_html=True,
+      )
+      disp_l = lower_df.copy()
+      for c in disp_l.columns[1:]:
+        if c not in ["QoQ", "YoY", "MoM"]:
+          disp_l[c] = disp_l[c].apply(
+              lambda x: f"{x*100:.1f}%" if pd.notna(x) else ""
+          )
+
+      st.dataframe(disp_l, use_container_width=True, hide_index=True)
+
+      try:
+        p_cols = [
+            c for c in lower_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]
+        ]
+        if p_cols:
+          sel_p = st.selectbox(
+              "选择查看份额分布的周期：",
+              options=p_cols,
+              index=len(p_cols) - 1,
+              key=f"pie_{sheet_name}",
+          )
+          p_data = lower_df[[lower_df.columns[0], sel_p]].dropna()
+          fig_p = px.pie(
+              p_data,
+              names=p_data.columns[0],
+              values=sel_p,
+              hole=0.42,
+              color_discrete_sequence=HARVEST_PALETTE,
+              title=f"{sel_p} 澳门六大博企 GGR 市场份额占比",
+          )
+          fig_p.update_traces(textposition="inside", textinfo="label+percent")
+          fig_p.update_layout(
+              paper_bgcolor="#FFFFFF",
+              plot_bgcolor="#FFFFFF",
+              height=380,
+              margin=dict(t=40, b=20, l=20, r=20),
+          )
+          st.plotly_chart(fig_p, use_container_width=True)
+      except:
+        pass
+
+    st.markdown("<br><hr>", unsafe_allow_html=True)
+
+else:
+  st.warning("未找到 Gaming.xlsx 文件。")
