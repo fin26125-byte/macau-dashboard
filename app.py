@@ -116,7 +116,7 @@ if raw_sheets:
         unsafe_allow_html=True,
     )
 
-    # 1. 宏观宏观趋势表（Monthly GGR / Daily GGR）：左右绝对值与增速切分
+    # 1. 宏观趋势表（Monthly GGR / Daily GGR）：左右绝对值与增速切分
     if "monthly ggr" in sheet_name.lower() or "daily ggr" in sheet_name.lower():
       df_clean = raw_df.dropna(how="all").dropna(axis=1, how="all")
 
@@ -129,12 +129,10 @@ if raw_sheets:
           res.append(s)
         return res
 
-      # 左侧绝对值
       left_df = df_clean.iloc[:, :7].copy()
       left_df.columns = clean_cols(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧增速
       right_df = df_clean.iloc[:, 8:].copy()
       right_df.columns = clean_cols(right_df.iloc[0])
       right_df = right_df.iloc[1:].reset_index(drop=True)
@@ -163,10 +161,13 @@ if raw_sheets:
 
     # 2. 市场份额表（Market Share Q / M）：上下精准切块
     elif "market share" in sheet_name.lower():
-      # 上半部分：绝对营收表 (行 0 到 8)
-      upper_raw = raw_df.iloc[0:9].dropna(how="all", axis=1)
-      upper_df = upper_raw.iloc[1:].reset_index(drop=True)
-      upper_df.columns = [str(c).strip().replace(".0", "") for c in upper_raw.iloc[0].values]
+      # 提取真正的全局时间表头（来自第 0 行）
+      global_headers = [str(c).strip().replace(".0", "") for c in raw_df.iloc[0].values]
+
+      # 上半部分：绝对营收表 (行 2 到 7 对应 SJM 到 MGM China，行 8 是 Industry total)
+      upper_df = raw_df.iloc[2:8].copy()
+      upper_df.columns = global_headers
+      upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
       for col in upper_df.columns[1:]:
         upper_df[col] = pd.to_numeric(upper_df[col], errors="coerce")
 
@@ -175,9 +176,8 @@ if raw_sheets:
 
       # 柱状图对比
       try:
-        chart_u = upper_df[~upper_df.iloc[:, 0].astype(str).str.isin(["Total GGR", "Industry total", "QoQ"])].copy()
-        p_cols = [c for c in chart_u.columns[1:] if c not in ["QoQ", "YoY", "MoM"]]
-        melted_u = chart_u.melt(id_vars=[chart_u.columns[0]], value_vars=p_cols, var_name="周期", value_name="GGR (US$ mn)")
+        p_cols = [c for c in upper_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]]
+        melted_u = upper_df.melt(id_vars=[upper_df.columns[0]], value_vars=p_cols, var_name="周期", value_name="GGR (US$ mn)")
         fig_u = px.bar(
             melted_u,
             x=melted_u.columns[0],
@@ -194,54 +194,17 @@ if raw_sheets:
 
       st.markdown("<br>", unsafe_allow_html=True)
 
-      # 下半部分：市场份额占比表 (行 11 到 18)
-      lower_raw = raw_df.iloc[11:19].dropna(how="all", axis=1)
-      if not lower_raw.empty:
-        lower_df = lower_raw.iloc[1:].reset_index(drop=True)
-        lower_df.columns = [str(c).strip().replace(".0", "") for c in lower_raw.iloc[0].values]
-        for col in lower_df.columns[1:]:
-          lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
+      # 下半部分：市场份额占比表 (行 12 到 17 对应 SJM 到 MGM China)
+      lower_df = raw_df.iloc[12:18].copy()
+      lower_df.columns = global_headers
+      lower_df = lower_df.dropna(how="all", axis=1).reset_index(drop=True)
+      for col in lower_df.columns[1:]:
+        lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
 
-        st.markdown('<div class="subsection-title">📊 各运营商市场份额占比 (Market Share)</div>', unsafe_allow_html=True)
+      st.markdown('<div class="subsection-title">📊 各运营商市场份额占比 (Market Share)</div>', unsafe_allow_html=True)
 
-        # 把百分比数值格式化展示更直观
-        display_lower = lower_df.copy()
-        for c in display_lower.columns[1:]:
-          if c not in ["QoQ", "YoY", "MoM"]:
-            display_lower[c] = display_lower[c].apply(lambda x: f"{x*100:.1f}%" if pd.notna(x) else "")
-
-        st.dataframe(display_lower, use_container_width=True, hide_index=True)
-
-        # 环形饼图展示
-        try:
-          period_cols = [c for c in lower_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]]
-          if period_cols:
-            selected_period = st.selectbox(
-                "选择查看份额分布的周期：",
-                options=period_cols,
-                index=len(period_cols) - 1,
-                key=f"pie_{sheet_name}",
-            )
-            pie_data = lower_df[[lower_df.columns[0], selected_period]].dropna()
-            fig_p = px.pie(
-                pie_data,
-                names=pie_data.columns[0],
-                values=selected_period,
-                hole=0.42,
-                color_discrete_sequence=HARVEST_PALETTE,
-                title=f"{selected_period} 澳门六大博企 GGR 市场份额占比",
-            )
-            fig_p.update_traces(textposition="inside", textinfo="label+percent")
-            fig_p.update_layout(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", height=380, margin=dict(t=40, b=20, l=20, r=20))
-            st.plotly_chart(fig_p, use_container_width=True)
-        except Exception:
-          pass
-
-    st.markdown("<br><hr>", unsafe_allow_html=True)
-
-else:
-  st.warning("未找到 Gaming.xlsx 文件，请确保它与 app.py 在同一目录下。")
-
-st.sidebar.divider()
-st.sidebar.markdown("**Harvest Global Investments**")
-st.sidebar.caption("内部投研自动化数据平台")
+      # 格式化百分比展示
+      display_lower = lower_df.copy()
+      for c in display_lower.columns[1:]:
+        if c not in ["QoQ", "YoY", "MoM"]:
+          display_lower[c] = display_lower[c].apply(lambda x: f
