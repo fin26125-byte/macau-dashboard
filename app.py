@@ -126,10 +126,8 @@ if sheets_dict:
 
       # 针对 Monthly GGR 和 Daily GGR 进行“左右双表智能切割”
       if "monthly ggr" in sheet_name.lower() or "daily ggr" in sheet_name.lower():
-        # 清理空行
         df_clean = df.dropna(how="all").dropna(axis=1, how="all")
 
-        # 【安全切割】左侧绝对值数据（前 7 列）
         if df_clean.shape[1] >= 7:
           left_df = df_clean.iloc[:, :7].copy()
           left_df.columns = [
@@ -139,7 +137,6 @@ if sheets_dict:
         else:
           left_df = df_clean
 
-        # 【安全切割】右侧增长率数据（从第 9 列开始）
         right_df = pd.DataFrame()
         if df_clean.shape[1] > 8:
           right_df = df_clean.iloc[:, 8:].copy()
@@ -149,7 +146,6 @@ if sheets_dict:
             ]
             right_df = right_df.iloc[1:].reset_index(drop=True)
 
-        # 左右分栏展示
         col1, col2 = st.columns(2)
 
         with col1:
@@ -160,15 +156,14 @@ if sheets_dict:
           )
           st.dataframe(left_df, use_container_width=True)
 
-          # 绘制左侧绝对值趋势图
           try:
             temp_df = left_df.set_index(left_df.columns[0])
             num_l = temp_df.select_dtypes(include=["number"])
             if not num_l.empty:
               st.caption("趋势分析：多年度绝对规模走势")
               st.line_chart(num_l, color=["#C8102E", "#4B5563", "#E05263"])
-          except Exception:
-            pass
+          except Exception as e:
+            st.info(f"图表渲染提示: {e}")
 
         with col2:
           if not right_df.empty:
@@ -179,11 +174,43 @@ if sheets_dict:
             )
             st.dataframe(right_df, use_container_width=True)
 
-            # 绘制右侧增速柱状图
             try:
               temp_r = right_df.set_index(right_df.columns[0])
               num_r = temp_r.select_dtypes(include=["number"])
               if not num_r.empty:
                 st.caption("弹性分析：多年度 YoY 增速对比")
                 st.bar_chart(num_r, color=["#4B5563", "#C8102E", "#9CA3AF"])
-            except Exception:
+            except Exception as e:
+              st.info(f"图表渲染提示: {e}")
+
+      else:
+        df_clean = df.dropna(how="all").dropna(axis=1, how="all")
+        if not df_clean.empty:
+          df_clean.columns = [
+              str(col).strip() for col in df_clean.iloc[0].values
+          ]
+          df_clean = df_clean.iloc[1:].reset_index(drop=True)
+
+        st.dataframe(df_clean, use_container_width=True)
+
+        try:
+          temp_df = df_clean.set_index(df_clean.columns[0])
+          numeric_df = temp_df.select_dtypes(include=["number"])
+          if not numeric_df.empty:
+            if "market share" in sheet_name.lower():
+              st.caption("🏢 图表分析：各大运营商市场份额与营收柱状对比")
+              st.bar_chart(numeric_df, color=["#C8102E", "#4B5563", "#E05263"])
+            else:
+              st.caption("📈 图表分析：宏观指标趋势变动")
+              st.line_chart(numeric_df, color=["#C8102E", "#4B5563"])
+        except Exception as e:
+          st.info(f"图表渲染提示: {e}")
+
+      st.markdown("<br><hr>", unsafe_allow_html=True)
+
+else:
+  st.warning("未找到 Gaming.xlsx 文件，请确保它与 app.py 在同一目录下。")
+
+st.sidebar.divider()
+st.sidebar.markdown("**Harvest Global Investments**")
+st.sidebar.caption("内部投研自动化数据平台")
