@@ -91,24 +91,24 @@ if raw_sheets:
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
       # 右侧：同比增速 (YoY %)
-      # 1. 明确提取第 8 列（I列）作为 Month 竖列表头（Jan, Feb...）
-      months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
-
-      # 2. 提取第 9 到 15 列（J 到 P列）作为 2021-2026 及 26 vs. 19 数据
-      right_df = df_clean.iloc[1:15, 9:16].copy()
+      # 1. 动态获取第 9 列开始的数值数据
+      right_df = df_clean.iloc[1:15, 9:].copy()
       right_df.reset_index(drop=True, inplace=True)
-      right_df.columns = [
-          "2021",
-          "2022",
-          "2023",
-          "2024",
-          "2025",
-          "2026",
-          "26 vs. 19",
-      ]
 
-      # 3. 将 Month 列准确插在最左侧
-      right_df.insert(0, "Month", months_col)
+      # 2. 根据实际切出的列数自动生成列名，绝不发生长度不匹配报错
+      base_cols = ["2021", "2022", "2023", "2024", "2025", "2026", "26 vs. 19"]
+      n_cols = right_df.shape[1]
+      if n_cols <= len(base_cols):
+        right_df.columns = base_cols[:n_cols]
+      else:
+        right_df.columns = base_cols + [
+            f"Col_{i}" for i in range(len(base_cols), n_cols)
+        ]
+
+      # 3. 提取第 8 列（I列）作为 Month 竖列表头并插入到最左侧
+      if df_clean.shape[1] > 8:
+        months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
+        right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
