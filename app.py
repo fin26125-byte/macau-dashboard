@@ -89,12 +89,22 @@ def load_raw_sheets():
   return {}
 
 
-HARVEST_PALETTE = ["#C8102E", "#374151", "#E05263", "#6B7280", "#8B0000", "#9CA3AF", "#F87171"]
+HARVEST_PALETTE = [
+    "#C8102E",
+    "#374151",
+    "#E05263",
+    "#6B7280",
+    "#8B0000",
+    "#9CA3AF",
+    "#F87171",
+]
 
 raw_sheets = load_raw_sheets()
 
 if raw_sheets:
-  valid_sheets = {name: df for name, df in raw_sheets.items() if not df.dropna(how="all").empty}
+  valid_sheets = {
+      name: df for name, df in raw_sheets.items() if not df.dropna(how="all").empty
+  }
 
   st.sidebar.markdown("### 📑 投研数据目录")
   st.sidebar.caption("投研规范化结构解析")
@@ -139,10 +149,16 @@ if raw_sheets:
 
       col1, col2 = st.columns(2)
       with col1:
-        st.markdown('<div class="subsection-title">💰 绝对规模明细 (Absolute Value)</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="subsection-title">💰 绝对规模明细 (Absolute Value)'
+            "</div>",
+            unsafe_allow_html=True,
+        )
         st.dataframe(left_df, use_container_width=True, hide_index=True)
         try:
-          temp = left_df.set_index(left_df.columns[0]).select_dtypes(include=["number"])
+          temp = left_df.set_index(left_df.columns[0]).select_dtypes(
+              include=["number"]
+          )
           if not temp.empty:
             st.line_chart(temp)
         except Exception:
@@ -150,10 +166,16 @@ if raw_sheets:
 
       with col2:
         if not right_df.empty:
-          st.markdown('<div class="subsection-title">📈 同比增速明细 (YoY Growth)</div>', unsafe_allow_html=True)
+          st.markdown(
+              '<div class="subsection-title">📈 同比增速明细 (YoY Growth)'
+              "</div>",
+              unsafe_allow_html=True,
+          )
           st.dataframe(right_df, use_container_width=True, hide_index=True)
           try:
-            temp = right_df.set_index(right_df.columns[0]).select_dtypes(include=["number"])
+            temp = right_df.set_index(right_df.columns[0]).select_dtypes(
+                include=["number"]
+            )
             if not temp.empty:
               st.bar_chart(temp)
           except Exception:
@@ -161,50 +183,34 @@ if raw_sheets:
 
     # 2. 市场份额表（Market Share Q / M）：上下精准切块
     elif "market share" in sheet_name.lower():
-      # 提取真正的全局时间表头（来自第 0 行）
-      global_headers = [str(c).strip().replace(".0", "") for c in raw_df.iloc[0].values]
+      global_headers = [
+          str(c).strip().replace(".0", "") for c in raw_df.iloc[0].values
+      ]
 
-      # 上半部分：绝对营收表 (行 2 到 7 对应 SJM 到 MGM China，行 8 是 Industry total)
+      # 上半部分：绝对营收表
       upper_df = raw_df.iloc[2:8].copy()
       upper_df.columns = global_headers
       upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
       for col in upper_df.columns[1:]:
         upper_df[col] = pd.to_numeric(upper_df[col], errors="coerce")
 
-      st.markdown('<div class="subsection-title">🏢 各运营商绝对营收明细 (US$ mn)</div>', unsafe_allow_html=True)
+      st.markdown(
+          '<div class="subsection-title">🏢 各运营商绝对营收明细 (US$ mn)'
+          "</div>",
+          unsafe_allow_html=True,
+      )
       st.dataframe(upper_df, use_container_width=True, hide_index=True)
 
-      # 柱状图对比
       try:
-        p_cols = [c for c in upper_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]]
-        melted_u = upper_df.melt(id_vars=[upper_df.columns[0]], value_vars=p_cols, var_name="周期", value_name="GGR (US$ mn)")
+        p_cols = [
+            c for c in upper_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]
+        ]
+        melted_u = upper_df.melt(
+            id_vars=[upper_df.columns[0]],
+            value_vars=p_cols,
+            var_name="周期",
+            value_name="GGR (US$ mn)",
+        )
         fig_u = px.bar(
             melted_u,
             x=melted_u.columns[0],
-            y="GGR (US$ mn)",
-            color="周期",
-            barmode="group",
-            color_discrete_sequence=HARVEST_PALETTE,
-            title="各大运营商历史 GGR 营收对比",
-        )
-        fig_u.update_layout(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF", xaxis_title="", height=350, margin=dict(t=40, b=20, l=20, r=20))
-        st.plotly_chart(fig_u, use_container_width=True)
-      except Exception:
-        pass
-
-      st.markdown("<br>", unsafe_allow_html=True)
-
-      # 下半部分：市场份额占比表 (行 12 到 17 对应 SJM 到 MGM China)
-      lower_df = raw_df.iloc[12:18].copy()
-      lower_df.columns = global_headers
-      lower_df = lower_df.dropna(how="all", axis=1).reset_index(drop=True)
-      for col in lower_df.columns[1:]:
-        lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
-
-      st.markdown('<div class="subsection-title">📊 各运营商市场份额占比 (Market Share)</div>', unsafe_allow_html=True)
-
-      # 格式化百分比展示
-      display_lower = lower_df.copy()
-      for c in display_lower.columns[1:]:
-        if c not in ["QoQ", "YoY", "MoM"]:
-          display_lower[c] = display_lower[c].apply(lambda x: f
