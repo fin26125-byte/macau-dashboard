@@ -90,11 +90,10 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (从第 9 列 J 列开始获取数值，动态适配列数)
+      # 右侧：同比增速 (从第 9 列 J 列开始获取数值)
       right_df = df_clean.iloc[1:15, 9:].copy()
       right_df.reset_index(drop=True, inplace=True)
 
-      # 动态生成表头（支持 2021-2026 及后续扩展列）
       base_years = ["2021", "2022", "2023", "2024", "2025", "2026", "26 vs. 19"]
       actual_cols_count = right_df.shape[1]
       if actual_cols_count <= len(base_years):
@@ -152,49 +151,4 @@ if raw_sheets:
       upper_df.columns = g_headers
       upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
       for col in upper_df.columns[1:]:
-        upper_df[col] = pd.to_numeric(upper_df[col], errors="coerce")
-
-      st.markdown(
-          '<div class="subsection-title">🏢 各运营商绝对营收明细 (US$ mn)</div>',
-          unsafe_allow_html=True,
-      )
-      st.dataframe(upper_df, use_container_width=True, hide_index=True)
-
-      try:
-        p_cols = [
-            c for c in upper_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]
-        ]
-        m_u = upper_df.melt(
-            id_vars=[upper_df.columns[0]],
-            value_vars=p_cols,
-            var_name="周期",
-            value_name="GGR",
-        )
-        fig_u = px.bar(
-            m_u,
-            x=m_u.columns[0],
-            y="GGR",
-            color="周期",
-            barmode="group",
-            color_discrete_sequence=HARVEST_PALETTE,
-            title="各大运营商历史 GGR 营收对比",
-        )
-        fig_u.update_layout(
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            xaxis_title="",
-            height=350,
-            margin=dict(t=40, b=20, l=20, r=20),
-        )
-        st.plotly_chart(fig_u, use_container_width=True)
-      except:
-        pass
-
-      st.markdown("<br>", unsafe_allow_html=True)
-
-      lower_df = raw_df.iloc[12:18].copy()
-      lower_df.columns = g_headers
-      lower_df.dropna(how="all", axis=1, inplace=True)
-      lower_df.reset_index(drop=True, inplace=True)
-      for col in lower_df.columns[1:]:
-        lower_df[col
+        upper_df[col] = pd.to_numeric(upper_
