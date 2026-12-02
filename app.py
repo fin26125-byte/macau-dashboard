@@ -187,8 +187,8 @@ if raw_sheets:
           str(c).strip().removesuffix(".0") for c in raw_df.iloc[0].values
       ]
 
-      # 【关键修复】：取索引 2 到 8（包含 SJM 在内的 6 家博企）
-      upper_df = raw_df.iloc[2:8].copy()
+      # 【已修复】：取索引 1 到 7（精确包含第 1 行 SJM 到第 6 行 MGM China）
+      upper_df = raw_df.iloc[1:7].copy()
       upper_df.columns = g_headers
       upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
       for col in upper_df.columns[1:]:
@@ -232,8 +232,8 @@ if raw_sheets:
 
       st.markdown("<br>", unsafe_allow_html=True)
 
-      # 【关键修复】：取索引 12 到 18（包含 SJM 在内的 6 家份额百分比）
-      lower_df = raw_df.iloc[12:18].copy()
+      # 【已修复】：取索引 11 到 17（精确包含份额百分比表格中的 SJM 到 MGM China）
+      lower_df = raw_df.iloc[11:17].copy()
       lower_df.columns = g_headers
       lower_df.dropna(how="all", axis=1, inplace=True)
       lower_df.reset_index(drop=True, inplace=True)
