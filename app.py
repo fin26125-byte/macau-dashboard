@@ -4,7 +4,7 @@ import plotly.express as px
 import streamlit as st
 
 st.set_page_config(
-    page_title="嘉实投研 | 澳门博彩业多维数据看板",
+    page_title="嘉实国际固收 | 澳门博彩业多维数据看板",
     page_icon="📊",
     layout="wide",
 )
@@ -27,8 +27,8 @@ st.markdown(
 st.markdown(
     """
     <div class="harvest-header">
-        <p class="harvest-title">澳门博彩与旅游行业数据监控看板</p>
-        <p class="harvest-subtitle">Fixed Income & Macro Research | 数据源：Gaming.xlsx 投研精准解析</p>
+        <p class="harvest-title">嘉实国际固收</p>
+        <p class="harvest-subtitle">HGI Fixed Income | Finance Xiao</p>
     </div>
 """,
     unsafe_allow_html=True,
@@ -85,13 +85,17 @@ if raw_sheets:
       def cc(s_series):
         return [str(c).strip().removesuffix(".0") for c in s_series]
 
+      # 左侧：绝对规模 (表头是年份，行是月份)
       left_df = df_clean.iloc[:, :7].copy()
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      right_df = df_clean.iloc[:, 8:].copy()
-      right_df.columns = cc(right_df.iloc[0])
-      right_df = right_df.iloc[1:].reset_index(drop=True)
+      # 右侧：同比增速 (底层结构：第 0 行是 (YoY%) 标签及年份，右侧数据对应的真正月份在第一列)
+      right_raw = df_clean.iloc[:, 8:].copy()
+      right_years = [str(c).strip().removesuffix(".0") for c in right_raw.iloc[0].values]
+      # 让年份作为表头，第一列作为月份行标签
+      right_df = right_raw.iloc[1:].reset_index(drop=True)
+      right_df.columns = right_years
 
       col1, col2 = st.columns(2)
       with col1:
@@ -112,11 +116,14 @@ if raw_sheets:
       with col2:
         if not right_df.empty:
           st.markdown(
-              '<div class="subsection-title">📈 同比增速明细</div>',
+              '<div class="subsection-title">📈 同比增速明细 (YoY %)</div>',
               unsafe_allow_html=True,
           )
           st.dataframe(right_df, use_container_width=True, hide_index=True)
           try:
+            # 转换数值并用柱状图展示
+            for c in right_df.columns[1:]:
+              right_df[c] = pd.to_numeric(right_df[c], errors="coerce")
             t = right_df.set_index(right_df.columns[0]).select_dtypes(
                 include=["number"]
             )
