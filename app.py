@@ -187,6 +187,7 @@ if raw_sheets:
           str(c).strip().removesuffix(".0") for c in raw_df.iloc[0].values
       ]
 
+      # 【关键修复】：取索引 2 到 8（包含 SJM 在内的 6 家博企）
       upper_df = raw_df.iloc[2:8].copy()
       upper_df.columns = g_headers
       upper_df = upper_df.dropna(how="all", axis=1).reset_index(drop=True)
@@ -231,6 +232,7 @@ if raw_sheets:
 
       st.markdown("<br>", unsafe_allow_html=True)
 
+      # 【关键修复】：取索引 12 到 18（包含 SJM 在内的 6 家份额百分比）
       lower_df = raw_df.iloc[12:18].copy()
       lower_df.columns = g_headers
       lower_df.dropna(how="all", axis=1, inplace=True)
