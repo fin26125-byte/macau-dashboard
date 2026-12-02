@@ -4,7 +4,7 @@ import plotly.express as px
 import streamlit as st
 
 st.set_page_config(
-    page_title="嘉实国际固收 | 澳门博彩业多维数据看板",
+    page_title="嘉实国际固收（仅限内部使用） | 澳门博彩业多维数据看板",
     page_icon="📊",
     layout="wide",
 )
@@ -27,7 +27,7 @@ st.markdown(
 st.markdown(
     """
     <div class="harvest-header">
-        <p class="harvest-title">嘉实国际固收</p>
+        <p class="harvest-title">嘉实国际固收（仅限内部使用）</p>
         <p class="harvest-subtitle">HGI Fixed Income | Finance Xiao</p>
     </div>
 """,
@@ -90,23 +90,13 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (从第 9 列 J 列开始获取数值)
-      right_df = df_clean.iloc[1:15, 9:].copy()
-      right_df.reset_index(drop=True, inplace=True)
+      # 右侧：同比增速 (从第 8 列 I 列开始，完美对应月份列及 2021-2026 年数据)
+      right_raw = df_clean.iloc[:, 8:16].copy()
+      right_headers = cc(right_raw.iloc[0].values)
+      right_headers[0] = "Month"  # 将第一列标题强制命名为 Month
 
-      base_years = ["2021", "2022", "2023", "2024", "2025", "2026", "26 vs. 19"]
-      actual_cols_count = right_df.shape[1]
-      if actual_cols_count <= len(base_years):
-        right_df.columns = base_years[:actual_cols_count]
-      else:
-        right_df.columns = base_years + [
-            f"Col_{i}" for i in range(len(base_years), actual_cols_count)
-        ]
-
-      # 提取第 8 列 (I列) 作为月份列并插入到最左侧
-      if df_clean.shape[1] > 8:
-        months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
-        right_df.insert(0, "Month", months_col)
+      right_df = right_raw.iloc[1:].reset_index(drop=True)
+      right_df.columns = right_headers
 
       col1, col2 = st.columns(2)
       with col1:
