@@ -90,7 +90,7 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (从第 8 列 I 列开始，完美对应月份列及 2021-2026 年数据)
+      # 右侧：同比增速 (从第 8 列 I 列开始到第 15 列，完美包含 2021 年至 2026 年及 26 vs 19)
       right_raw = df_clean.iloc[:, 8:16].copy()
       right_headers = cc(right_raw.iloc[0].values)
       right_headers[0] = "Month"  # 将第一列标题强制命名为 Month
