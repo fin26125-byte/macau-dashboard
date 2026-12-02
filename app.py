@@ -90,13 +90,23 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (第 8 到 15 列：表头取第 0 行，数据取第 1 行及以后，首列命名为 Month)
-      right_raw = df_clean.iloc[:, 8:16].copy()
-      right_headers = cc(right_raw.iloc[0].values)
-      right_headers[0] = "Month"  # 强制把第一列表头设为 Month
+      # 右侧：同比增速
+      # 1. 从第 9 列 (J列) 到第 16 列获取数值数据
+      right_df = df_clean.iloc[1:15, 9:16].copy()
+      right_df.reset_index(drop=True, inplace=True)
+      right_df.columns = [
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025",
+          "2026",
+          "26 vs. 19",
+      ]
 
-      right_df = right_raw.iloc[1:].reset_index(drop=True)
-      right_df.columns = right_headers
+      # 2. 从第 8 列 (I列) 获取月份列并插入到最左侧
+      months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
+      right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
@@ -183,7 +193,8 @@ if raw_sheets:
 
       lower_df = raw_df.iloc[12:18].copy()
       lower_df.columns = g_headers
-      lower_df = lower_df.dropna(how="all", axis=1).reset_index(drop=True)
+      lower_df.dropna(how="all", axis=1, inplace=True)
+      lower_df.reset_index(drop=True, inplace=True)
       for col in lower_df.columns[1:]:
         lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
 
