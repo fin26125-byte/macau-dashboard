@@ -90,15 +90,17 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (从第 8 列开始取，完整包含 2021 年及后续年份)
-      right_raw = df_clean.iloc[:, 8:16].copy()
+      # 右侧：同比增速 (第 8 列是月份，第 9 到 15 列是 2021-2026 及 26 vs 19)
+      right_raw = df_clean.iloc[:, 9:16].copy()
       right_headers = [
           str(c).strip().removesuffix(".0") for c in right_raw.iloc[0].values
       ]
-      right_headers[0] = "Month"  # 第一列设为 Month 标签
-
       right_df = right_raw.iloc[1:].reset_index(drop=True)
       right_df.columns = right_headers
+
+      # 独立提取第 8 列作为月份列，插在最左边
+      months_col = df_clean.iloc[1:, 8].reset_index(drop=True)
+      right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
