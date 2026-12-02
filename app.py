@@ -90,12 +90,14 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (底层结构：第 0 行是 (YoY%) 标签及年份，右侧数据对应的真正月份在第一列)
+      # 右侧：同比增速 (底层结构：第 0 行右侧是年份，第 8 列是月份 Jan, Feb...)
       right_raw = df_clean.iloc[:, 8:].copy()
-      right_years = [str(c).strip().removesuffix(".0") for c in right_raw.iloc[0].values]
-      # 让年份作为表头，第一列作为月份行标签
+      right_headers = [
+          str(c).strip().removesuffix(".0") for c in right_raw.iloc[0].values
+      ]
+      right_headers[0] = "Month"  # 第一列设为月份标签
       right_df = right_raw.iloc[1:].reset_index(drop=True)
-      right_df.columns = right_years
+      right_df.columns = right_headers
 
       col1, col2 = st.columns(2)
       with col1:
@@ -121,7 +123,6 @@ if raw_sheets:
           )
           st.dataframe(right_df, use_container_width=True, hide_index=True)
           try:
-            # 转换数值并用柱状图展示
             for c in right_df.columns[1:]:
               right_df[c] = pd.to_numeric(right_df[c], errors="coerce")
             t = right_df.set_index(right_df.columns[0]).select_dtypes(
