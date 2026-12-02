@@ -56,6 +56,21 @@ HARVEST_PALETTE = [
 ]
 raw_sheets = load_raw_sheets()
 
+month_order = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+]
+
 if raw_sheets:
   valid_sheets = {
       k: v for k, v in raw_sheets.items() if not v.dropna(how="all").empty
@@ -85,17 +100,53 @@ if raw_sheets:
       def cc(s_series):
         return [str(c).strip().removesuffix(".0") for c in s_series]
 
-      # 1. 左侧：绝对规模 (A-G列，即第 0 到 6 列)
+      # 1. 左侧：绝对规模 (A-G列)
       left_df = df_clean.iloc[:, :7].copy()
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 2. 右侧：同比增速 YoY% (I-P列，即第 8 到 15 列)
+      # 过滤掉合计数/全年统计行
+      left_df = left_df[
+          ~left_df.iloc[:, 0]
+          .astype(str)
+          .str.contains("Full yr|Ytd|Total|合计", case=False, na=False)
+      ]
+
+      # 按标准月份排序
+      left_df["_sort"] = pd.Categorical(
+          left_df.iloc[:, 0].astype(str).str.strip(),
+          categories=month_order,
+          ordered=True,
+      )
+      left_df = (
+          left_df.sort_values("_sort").drop(columns=["_sort"]).reset_index(drop=True)
+      )
+
+      # 2. 右侧：同比增速 YoY% (I-P列)
       right_df = df_clean.iloc[:, 8:16].copy()
       right_headers = cc(right_df.iloc[0].values)
-      right_headers[0] = "Month"  # 将 I 列顶部的 (YoY%) 规范命名为 Month
+      right_headers[0] = "Month"
       right_df.columns = right_headers
       right_df = right_df.iloc[1:].reset_index(drop=True)
+
+      # 过滤掉合计数/全年统计行
+      right_df = right_df[
+          ~right_df["Month"]
+          .astype(str)
+          .str.contains("Full yr|Ytd|Total|合计", case=False, na=False)
+      ]
+
+      # 按标准月份排序
+      right_df["_sort"] = pd.Categorical(
+          right_df["Month"].astype(str).str.strip(),
+          categories=month_order,
+          ordered=True,
+      )
+      right_df = (
+          right_df.sort_values("_sort")
+          .drop(columns=["_sort"])
+          .reset_index(drop=True)
+      )
 
       col1, col2 = st.columns(2)
       with col1:
