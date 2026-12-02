@@ -44,13 +44,21 @@ st.markdown(
     }
     .section-header {
         color: #111827;
-        font-size: 20px;
+        font-size: 22px;
         font-weight: 600;
         border-bottom: 2px solid #C8102E;
         padding-bottom: 6px;
-        margin-top: 20px;
+        margin-top: 25px;
         margin-bottom: 16px;
-        display: inline-block;
+    }
+    .subsection-title {
+        color: #374151;
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 15px;
+        margin-bottom: 8px;
+        border-left: 4px solid #4B5563;
+        padding-left: 8px;
     }
     </style>
 """,
@@ -62,7 +70,7 @@ st.markdown(
     """
     <div class="harvest-header">
         <p class="harvest-title">澳门博彩与旅游行业数据监控看板</p>
-        <p class="harvest-subtitle">Fixed Income & Macro Research | 数据源：Gaming.xlsx 动态同步</p>
+        <p class="harvest-subtitle">Fixed Income & Macro Research | 数据源：Gaming.xlsx 智能清洗同步</p>
     </div>
 """,
     unsafe_allow_html=True,
@@ -109,42 +117,93 @@ if sheets_dict:
     else:
       sheets_to_show = valid_sheets
 
-    # 4. 逐个渲染每个子表单
+    # 4. 逐个渲染每个子表单并进行智能切割
     for sheet_name, df in sheets_to_show.items():
       st.markdown(
-          f'<div class="section-header">{sheet_name}</div>',
+          f'<div class="section-header">📊 {sheet_name}</div>',
           unsafe_allow_html=True,
       )
 
-      # 清理全空行/列
-      df_clean = df.dropna(how="all").dropna(axis=1, how="all")
+      # 针对 Monthly GGR 和 Daily GGR 进行“左右双表智能切割”
+      if "monthly ggr" in sheet_name.lower() or "daily ggr" in sheet_name.lower():
+        # 清理空行
+        df_clean = df.dropna(how="all").dropna(axis=1, how="all")
 
-      # 展示清晰的数据表格
-      st.dataframe(df_clean, use_container_width=True)
+        # 左侧绝对值数据（通常在前 7 列：Month + 2021~2026）
+        left_df = df_clean.iloc[:, :7].copy()
+        # 将第一行设为列名
+        left_df.columns = left_df.iloc[0]
+        left_df = left_df.drop(0).reset_index(drop=True)
 
-      # 智能可视化：根据不同的表单类型匹配最佳图表
-      numeric_df = df_clean.select_dtypes(include=["number"])
+        # 右侧增长率数据（从第 9 列开始：YoY% 及各年增速）
+        right_df = df_clean.iloc[:, 8:].copy()
+        if not right_df.empty:
+          right_df.columns = right_df.iloc[0]
+          right_df = right_df.drop(0).reset_index(drop=True)
 
-      if not numeric_df.empty:
-        harvest_colors = [
-            "#C8102E",
-            "#4B5563",
-            "#E05263",
-            "#9CA3AF",
-            "#7F1D1D",
-            "#D1D5DB",
-        ]
-        cols_count = len(numeric_df.columns)
-        active_colors = (harvest_colors * (cols_count // 6 + 1))[:cols_count]
+        # 左右分栏展示
+        col1, col2 = st.columns(2)
 
-        if "market share" in sheet_name.lower():
-          st.caption("📈 图表分析：各大运营商市场份额与营收对比")
-          st.bar_chart(numeric_df, color=active_colors)
-        else:
-          st.caption("📈 图表分析：宏观指标多年度趋势及变动")
-          st.line_chart(numeric_df, color=active_colors)
+        with col1:
+          st.markdown(
+              '<div class="subsection-title">💰 绝对规模明细 (Absolute Value)'
+              "</div>",
+              unsafe_allow_html=True,
+          )
+          st.dataframe(left_df, use_container_width=True)
 
-      st.markdown("<br>", unsafe_allow_html=True)
+          # 绘制左侧绝对值趋势图
+          try:
+            num_l = left_df.set_index(left_df.columns[0]).select_dtypes(
+                include=["number"]
+            )
+            st.caption("趋势分析：多年度绝对规模走势")
+            st.line_chart(num_l, color=["#C8102E", "#4B5563", "#E05263"])
+          except Exception:
+            pass
+
+        with col2:
+          if not right_df.empty:
+            st.markdown(
+                '<div class="subsection-title">📈 同比增速明细 (YoY Growth)'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+            st.dataframe(right_df, use_container_width=True)
+
+            # 绘制右侧增速柱状图
+            try:
+              num_r = right_df.set_index(right_df.columns[0]).select_dtypes(
+                  include=["number"]
+              )
+              st.caption("弹性分析：多年度 YoY 增速对比")
+              st.bar_chart(num_r, color=["#4B5563", "#C8102E", "#9CA3AF"])
+            except Exception:
+              pass
+
+      else:
+        # 对于市场份额等其他单表结构，直接干净展示
+        df_clean = df.dropna(how="all").dropna(axis=1, how="all")
+        # 修正第一行为列名
+        if not df_clean.empty:
+          df_clean.columns = df_clean.iloc[0]
+          df_clean = df_clean.drop(0).reset_index(drop=True)
+
+        st.dataframe(df_clean, use_container_width=True)
+
+        # 智能匹配图表
+        numeric_df = df_clean.set_index(df_clean.columns[0]).select_dtypes(
+            include=["number"]
+        )
+        if not numeric_df.empty:
+          if "market share" in sheet_name.lower():
+            st.caption("🏢 图表分析：各大运营商市场份额与营收柱状对比")
+            st.bar_chart(numeric_df, color=["#C8102E", "#4B5563", "#E05263"])
+          else:
+            st.caption("📈 图表分析：宏观指标趋势变动")
+            st.line_chart(numeric_df, color=["#C8102E", "#4B5563"])
+
+      st.markdown("<br><hr>", unsafe_allow_html=True)
 
 else:
   st.warning("未找到 Gaming.xlsx 文件，请确保它与 app.py 在同一目录下。")
