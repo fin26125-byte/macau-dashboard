@@ -90,23 +90,24 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速
-      # 1. 从第 9 列 (J列) 到第 16 列获取数值数据
-      right_df = df_clean.iloc[1:15, 9:16].copy()
+      # 右侧：同比增速 (从第 9 列 J 列开始获取数值，动态适配列数)
+      right_df = df_clean.iloc[1:15, 9:].copy()
       right_df.reset_index(drop=True, inplace=True)
-      right_df.columns = [
-          "2021",
-          "2022",
-          "2023",
-          "2024",
-          "2025",
-          "2026",
-          "26 vs. 19",
-      ]
 
-      # 2. 从第 8 列 (I列) 获取月份列并插入到最左侧
-      months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
-      right_df.insert(0, "Month", months_col)
+      # 动态生成表头（支持 2021-2026 及后续扩展列）
+      base_years = ["2021", "2022", "2023", "2024", "2025", "2026", "26 vs. 19"]
+      actual_cols_count = right_df.shape[1]
+      if actual_cols_count <= len(base_years):
+        right_df.columns = base_years[:actual_cols_count]
+      else:
+        right_df.columns = base_years + [
+            f"Col_{i}" for i in range(len(base_years), actual_cols_count)
+        ]
+
+      # 提取第 8 列 (I列) 作为月份列并插入到最左侧
+      if df_clean.shape[1] > 8:
+        months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
+        right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
@@ -196,53 +197,4 @@ if raw_sheets:
       lower_df.dropna(how="all", axis=1, inplace=True)
       lower_df.reset_index(drop=True, inplace=True)
       for col in lower_df.columns[1:]:
-        lower_df[col] = pd.to_numeric(lower_df[col], errors="coerce")
-
-      st.markdown(
-          '<div class="subsection-title">📊 各运营商市场份额占比</div>',
-          unsafe_allow_html=True,
-      )
-      disp_l = lower_df.copy()
-      for c in disp_l.columns[1:]:
-        if c not in ["QoQ", "YoY", "MoM"]:
-          disp_l[c] = disp_l[c].apply(
-              lambda x: f"{x*100:.1f}%" if pd.notna(x) else ""
-          )
-
-      st.dataframe(disp_l, use_container_width=True, hide_index=True)
-
-      try:
-        p_cols = [
-            c for c in lower_df.columns[1:] if c not in ["QoQ", "YoY", "MoM"]
-        ]
-        if p_cols:
-          sel_p = st.selectbox(
-              "选择查看份额分布的周期：",
-              options=p_cols,
-              index=len(p_cols) - 1,
-              key=f"pie_{sheet_name}",
-          )
-          p_data = lower_df[[lower_df.columns[0], sel_p]].dropna()
-          fig_p = px.pie(
-              p_data,
-              names=p_data.columns[0],
-              values=sel_p,
-              hole=0.42,
-              color_discrete_sequence=HARVEST_PALETTE,
-              title=f"{sel_p} 澳门六大博企 GGR 市场份额占比",
-          )
-          fig_p.update_traces(textposition="inside", textinfo="label+percent")
-          fig_p.update_layout(
-              paper_bgcolor="#FFFFFF",
-              plot_bgcolor="#FFFFFF",
-              height=380,
-              margin=dict(t=40, b=20, l=20, r=20),
-          )
-          st.plotly_chart(fig_p, use_container_width=True)
-      except:
-        pass
-
-    st.markdown("<br><hr>", unsafe_allow_html=True)
-
-else:
-  st.warning("未找到 Gaming.xlsx 文件。")
+        lower_df[col
