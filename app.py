@@ -80,35 +80,22 @@ if raw_sheets:
     )
 
     if "monthly ggr" in sheet_name.lower() or "daily ggr" in sheet_name.lower():
-      df_clean = raw_df.dropna(how="all").dropna(axis=1, how="all")
+      df_clean = raw_df.dropna(how="all", subset=[0])
 
       def cc(s_series):
         return [str(c).strip().removesuffix(".0") for c in s_series]
 
-      # 左侧：绝对规模 (表头是年份，行是月份)
+      # 1. 左侧：绝对规模 (A-G列，即第 0 到 6 列)
       left_df = df_clean.iloc[:, :7].copy()
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (YoY %)
-      # 1. 动态获取第 9 列开始的数值数据
-      right_df = df_clean.iloc[1:15, 9:].copy()
-      right_df.reset_index(drop=True, inplace=True)
-
-      # 2. 根据实际切出的列数自动生成列名，绝不发生长度不匹配报错
-      base_cols = ["2021", "2022", "2023", "2024", "2025", "2026", "26 vs. 19"]
-      n_cols = right_df.shape[1]
-      if n_cols <= len(base_cols):
-        right_df.columns = base_cols[:n_cols]
-      else:
-        right_df.columns = base_cols + [
-            f"Col_{i}" for i in range(len(base_cols), n_cols)
-        ]
-
-      # 3. 提取第 8 列（I列）作为 Month 竖列表头并插入到最左侧
-      if df_clean.shape[1] > 8:
-        months_col = df_clean.iloc[1:15, 8].reset_index(drop=True)
-        right_df.insert(0, "Month", months_col)
+      # 2. 右侧：同比增速 YoY% (I-P列，即第 8 到 15 列)
+      right_df = df_clean.iloc[:, 8:16].copy()
+      right_headers = cc(right_df.iloc[0].values)
+      right_headers[0] = "Month"  # 将 I 列顶部的 (YoY%) 规范命名为 Month
+      right_df.columns = right_headers
+      right_df = right_df.iloc[1:].reset_index(drop=True)
 
       col1, col2 = st.columns(2)
       with col1:
