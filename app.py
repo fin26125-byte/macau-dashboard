@@ -90,14 +90,17 @@ if raw_sheets:
       left_df.columns = cc(left_df.iloc[0])
       left_df = left_df.iloc[1:].reset_index(drop=True)
 
-      # 右侧：同比增速 (底层结构：第 0 行右侧是年份，第 8 列是月份 Jan, Feb...)
-      right_raw = df_clean.iloc[:, 8:].copy()
+      # 右侧：同比增速 (从第 9 列开始取，第一列借用左侧的月份列 Jan, Feb...)
+      months_col = df_clean.iloc[1:15, 0].reset_index(drop=True)
+      right_raw = df_clean.iloc[:, 9:16].copy()
       right_headers = [
           str(c).strip().removesuffix(".0") for c in right_raw.iloc[0].values
       ]
-      right_headers[0] = "Month"  # 第一列设为月份标签
+
       right_df = right_raw.iloc[1:].reset_index(drop=True)
       right_df.columns = right_headers
+      # 插入正确的月份作为第一列
+      right_df.insert(0, "Month", months_col)
 
       col1, col2 = st.columns(2)
       with col1:
